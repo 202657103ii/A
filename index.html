@@ -1,0 +1,1273 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>합격점수 계산기 A형 (제작자 : 김가희)</title>
+    <meta
+      name="description"
+      content="기본점수, 가산점, 합격 기준 점수를 입력해 총점과 합격·보충시험·불합격 판정 및 부족점수를 계산하는 합격점수 계산기 A형"
+    />
+    <meta property="og:title" content="합격점수 계산기 A형 (제작자 : 김가희)" />
+    <meta
+      property="og:description"
+      content="기본점수, 가산점, 합격 기준 점수를 입력해 총점과 합격·보충시험·불합격 판정 및 부족점수를 계산하는 합격점수 계산기 A형"
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg-canvas: #f8fafc;
+        --bg-surface: #ffffff;
+        --bg-subtle: #f1f5f9;
+        --border-hairline: #e2e8f0;
+        --border-strong: #cbd5e1;
+        --text-primary: #0f172a;
+        --text-secondary: #475569;
+        --text-muted: #64748b;
+        --accent: #1d4ed8;
+        --accent-hover: #1e40af;
+        --accent-ring: rgba(29, 78, 216, 0.22);
+
+        --pass-fg: #047857;
+        --pass-bg: #ecfdf5;
+        --pass-border: #a7f3d0;
+
+        --retake-fg: #b45309;
+        --retake-bg: #fffbeb;
+        --retake-border: #fde68a;
+
+        --fail-fg: #dc2626;
+        --fail-bg: #fef2f2;
+        --fail-border: #fecaca;
+
+        --radius-card: 14px;
+        --radius-control: 10px;
+        --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+        background-color: var(--bg-canvas);
+        color: var(--text-primary);
+        font-family: 'Plus Jakarta Sans', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .mono {
+        font-family: 'IBM Plex Mono', 'Noto Sans KR', monospace;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .tabular {
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Top Title Bar */
+      .topbar {
+        background-color: var(--bg-surface);
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      .topbar-inner {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 18px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+      }
+
+      .app-title {
+        margin: 0;
+        font-size: clamp(1.05rem, 1.8vw, 1.3rem);
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--text-primary);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .app-title-text {
+        display: inline-flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .app-title-author {
+        font-size: 0.78rem;
+        font-weight: 500;
+        color: var(--text-muted);
+        letter-spacing: 0;
+      }
+
+      .app-mark {
+        width: 28px;
+        height: 28px;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 7px;
+        background-color: var(--accent);
+        color: #ffffff;
+      }
+
+      .topbar-meta {
+        font-size: 0.84rem;
+        color: var(--text-muted);
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      /* Main Container */
+      .workspace {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 36px 24px 56px;
+      }
+
+      .intro-row {
+        margin-bottom: 24px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+
+      .intro-heading {
+        margin: 0;
+        font-size: clamp(1.45rem, 2.4vw, 1.85rem);
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        color: var(--text-primary);
+        text-wrap: balance;
+      }
+
+      .intro-sub {
+        margin: 6px 0 0;
+        font-size: 0.95rem;
+        color: var(--text-secondary);
+      }
+
+      /* 2-Column Interactive Layout */
+      .grid-main {
+        display: grid;
+        grid-template-columns: minmax(320px, 440px) minmax(0, 1fr);
+        gap: 24px;
+        align-items: stretch;
+      }
+
+      .panel {
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-card);
+        padding: 28px;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .panel-header {
+        padding-bottom: 18px;
+        border-bottom: 1px solid var(--border-hairline);
+        margin-bottom: 22px;
+      }
+
+      .panel-title {
+        margin: 0;
+        font-size: 1.05rem;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      .panel-desc {
+        margin: 4px 0 0;
+        font-size: 0.85rem;
+        color: var(--text-muted);
+      }
+
+      /* Form Inputs */
+      .calc-form {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        flex: 1;
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+
+      .field-label-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .field-label {
+        font-size: 0.92rem;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      .field-hint {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+      }
+
+      .input-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+
+      .score-input {
+        width: 100%;
+        height: 46px;
+        padding: 0 46px 0 14px;
+        font-family: 'IBM Plex Mono', 'Noto Sans KR', monospace;
+        font-size: 1.05rem;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        color: var(--text-primary);
+        background-color: var(--bg-canvas);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-control);
+        outline: none;
+        transition: border-color 160ms var(--ease-settle), box-shadow 160ms var(--ease-settle),
+          background-color 160ms var(--ease-settle);
+      }
+
+      .score-input:hover {
+        border-color: #94a3b8;
+      }
+
+      .score-input:focus-visible {
+        background-color: var(--bg-surface);
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px var(--accent-ring);
+      }
+
+      .score-input.is-invalid {
+        border-color: var(--fail-fg);
+        background-color: var(--fail-bg);
+      }
+
+      .input-unit {
+        position: absolute;
+        right: 14px;
+        font-size: 0.85rem;
+        font-weight: 500;
+        color: var(--text-muted);
+        pointer-events: none;
+      }
+
+      .form-actions {
+        margin-top: auto;
+        padding-top: 8px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .btn-primary {
+        flex: 1;
+        min-height: 46px;
+        padding: 11px 22px;
+        border: none;
+        border-radius: var(--radius-control);
+        background-color: var(--accent);
+        color: #ffffff;
+        font-family: inherit;
+        font-size: 0.96rem;
+        font-weight: 600;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        white-space: nowrap;
+        transition: background-color 160ms var(--ease-settle), transform 120ms var(--ease-settle);
+      }
+
+      .btn-primary:hover {
+        background-color: var(--accent-hover);
+      }
+
+      .btn-primary:active {
+        transform: translateY(1px);
+      }
+
+      .btn-primary:focus-visible,
+      .btn-secondary:focus-visible,
+      .btn-text:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      .btn-secondary {
+        min-height: 46px;
+        padding: 11px 16px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-control);
+        background-color: var(--bg-surface);
+        color: var(--text-secondary);
+        font-family: inherit;
+        font-size: 0.9rem;
+        font-weight: 500;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background-color 160ms var(--ease-settle), color 160ms var(--ease-settle),
+          border-color 160ms var(--ease-settle);
+      }
+
+      .btn-secondary:hover {
+        background-color: var(--bg-subtle);
+        color: var(--text-primary);
+      }
+
+      /* Result Stage */
+      .result-stage {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 24px;
+        flex: 1;
+      }
+
+      .result-hero {
+        padding: 24px;
+        border-radius: var(--radius-control);
+        border: 1px solid var(--border-hairline);
+        background-color: var(--bg-canvas);
+        transition: background-color 180ms var(--ease-settle), border-color 180ms var(--ease-settle);
+      }
+
+      .result-hero[data-state='pass'] {
+        background-color: var(--pass-bg);
+        border-color: var(--pass-border);
+      }
+
+      .result-hero[data-state='retake'] {
+        background-color: var(--retake-bg);
+        border-color: var(--retake-border);
+      }
+
+      .result-hero[data-state='fail'],
+      .result-hero[data-state='error'] {
+        background-color: var(--fail-bg);
+        border-color: var(--fail-border);
+      }
+
+      .result-metrics {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 20px;
+        flex-wrap: wrap;
+      }
+
+      .metric-block-label {
+        font-size: 0.84rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+        margin-bottom: 4px;
+      }
+
+      .total-score-value {
+        font-size: clamp(2.1rem, 3.6vw, 2.8rem);
+        font-weight: 700;
+        line-height: 1.1;
+        letter-spacing: -0.03em;
+        color: var(--text-primary);
+      }
+
+      .total-score-unit {
+        font-size: 1.05rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+        margin-left: 4px;
+      }
+
+      .verdict-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        text-align: right;
+      }
+
+      .verdict-display {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: clamp(1.35rem, 2.2vw, 1.7rem);
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--text-primary);
+      }
+
+      .result-hero[data-state='pass'] .verdict-display {
+        color: var(--pass-fg);
+      }
+
+      .result-hero[data-state='retake'] .verdict-display {
+        color: var(--retake-fg);
+      }
+
+      .result-hero[data-state='fail'] .verdict-display,
+      .result-hero[data-state='error'] .verdict-display {
+        color: var(--fail-fg);
+      }
+
+      .shortfall-line {
+        margin: 14px 0 0;
+        padding-top: 14px;
+        border-top: 1px solid rgba(15, 23, 42, 0.08);
+        font-size: 0.98rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .result-hero[data-state='retake'] .shortfall-text {
+        color: var(--retake-fg);
+      }
+
+      .result-hero[data-state='fail'] .shortfall-text {
+        color: var(--fail-fg);
+      }
+
+      .error-message {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: var(--fail-fg);
+      }
+
+      .error-sub {
+        margin: 8px 0 0;
+        font-size: 0.88rem;
+        color: var(--text-secondary);
+      }
+
+      .idle-message {
+        font-size: 0.96rem;
+        color: var(--text-secondary);
+      }
+
+      /* Formula & Breakdown Strip (Divider-based, no nested cards) */
+      .breakdown-row {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        border-top: 1px solid var(--border-hairline);
+        border-bottom: 1px solid var(--border-hairline);
+        padding: 16px 0;
+        gap: 16px;
+      }
+
+      .breakdown-item {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .breakdown-label {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+      }
+
+      .breakdown-val {
+        font-size: 1.02rem;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      /* SVG Threshold Visualizer */
+      .scale-section {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .scale-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 0.84rem;
+        color: var(--text-secondary);
+      }
+
+      .scale-svg {
+        width: 100%;
+        height: 82px;
+        display: block;
+        overflow: visible;
+      }
+
+      /* Lower Section: Criteria Reference & Local History */
+      .lower-grid {
+        margin-top: 24px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+      }
+
+      .rule-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+
+      .rule-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 13px 0;
+        border-bottom: 1px solid var(--border-hairline);
+        font-size: 0.9rem;
+      }
+
+      .rule-row:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+      }
+
+      .rule-row:first-child {
+        padding-top: 0;
+      }
+
+      .rule-name {
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .rule-name.pass {
+        color: var(--pass-fg);
+      }
+
+      .rule-name.retake {
+        color: var(--retake-fg);
+      }
+
+      .rule-name.fail {
+        color: var(--fail-fg);
+      }
+
+      .rule-formula {
+        color: var(--text-secondary);
+        font-size: 0.85rem;
+        text-align: right;
+      }
+
+      /* History Table */
+      .history-header-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .btn-text {
+        background: none;
+        border: none;
+        padding: 4px 6px;
+        font-family: inherit;
+        font-size: 0.82rem;
+        font-weight: 500;
+        color: var(--text-muted);
+        cursor: pointer;
+        border-radius: 6px;
+        transition: color 150ms ease, background-color 150ms ease;
+      }
+
+      .btn-text:hover {
+        color: var(--fail-fg);
+        background-color: var(--fail-bg);
+      }
+
+      .history-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+
+      .history-empty {
+        padding: 20px 0;
+        font-size: 0.88rem;
+        color: var(--text-muted);
+        text-align: center;
+      }
+
+      .history-item-btn {
+        width: 100%;
+        background: none;
+        border: none;
+        border-bottom: 1px solid var(--border-hairline);
+        padding: 11px 4px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        font-family: inherit;
+        font-size: 0.88rem;
+        color: var(--text-primary);
+        cursor: pointer;
+        text-align: left;
+        transition: background-color 140ms ease;
+      }
+
+      .history-list li:last-child .history-item-btn {
+        border-bottom: none;
+      }
+
+      .history-item-btn:hover {
+        background-color: var(--bg-canvas);
+      }
+
+      .history-scores {
+        color: var(--text-secondary);
+        font-size: 0.82rem;
+      }
+
+      .history-result {
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      .history-result.pass {
+        color: var(--pass-fg);
+      }
+
+      .history-result.retake {
+        color: var(--retake-fg);
+      }
+
+      .history-result.fail {
+        color: var(--fail-fg);
+      }
+
+      @media (max-width: 860px) {
+        .grid-main,
+        .lower-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 560px) {
+        .topbar-inner {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 6px;
+          padding: 14px 16px;
+        }
+
+        .workspace {
+          padding: 24px 16px 40px;
+        }
+
+        .panel {
+          padding: 20px;
+        }
+
+        .verdict-wrap {
+          align-items: flex-start;
+          text-align: left;
+        }
+
+        .breakdown-row {
+          grid-template-columns: 1fr;
+          gap: 10px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <h1 class="app-title">
+          <span class="app-mark" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="2" width="16" height="20" rx="2" />
+              <line x1="8" y1="6" x2="16" y2="6" />
+              <line x1="8" y1="11" x2="10" y2="11" />
+              <line x1="14" y1="11" x2="16" y2="11" />
+              <line x1="8" y1="16" x2="10" y2="16" />
+              <line x1="14" y1="16" x2="16" y2="16" />
+            </svg>
+          </span>
+          <span class="app-title-text">합격점수 계산기 (A형) <span class="app-title-author">(제작자 : 김가희)</span></span>
+        </h1>
+        <span class="topbar-meta">단일 HTML 평가 판정 도구</span>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <div class="intro-row">
+        <div>
+          <h2 class="intro-heading">총점 및 합격 판정 계산</h2>
+          <p class="intro-sub">기본점수와 가산점을 합산해 합격 기준 점수 대비 판정 결과를 확인합니다.</p>
+        </div>
+      </div>
+
+      <section class="grid-main" aria-label="점수 입력 및 판정 결과">
+        <!-- Left: Score Input Deck -->
+        <div class="panel">
+          <div class="panel-header">
+            <h3 class="panel-title">점수 입력</h3>
+            <p class="panel-desc">세 항목 모두 0 이상의 숫자를 입력해 주세요.</p>
+          </div>
+
+          <form id="calcForm" class="calc-form" novalidate>
+            <div class="field">
+              <div class="field-label-row">
+                <label class="field-label" for="baseScore">기본점수</label>
+                <span class="field-hint">0 이상 입력</span>
+              </div>
+              <div class="input-wrap">
+                <input
+                  id="baseScore"
+                  name="baseScore"
+                  type="number"
+                  inputmode="decimal"
+                  step="any"
+                  min="0"
+                  placeholder="예: 65"
+                  class="score-input"
+                  autocomplete="off"
+                />
+                <span class="input-unit">점</span>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="field-label-row">
+                <label class="field-label" for="bonusScore">가산점</label>
+                <span class="field-hint">0 이상 입력</span>
+              </div>
+              <div class="input-wrap">
+                <input
+                  id="bonusScore"
+                  name="bonusScore"
+                  type="number"
+                  inputmode="decimal"
+                  step="any"
+                  min="0"
+                  placeholder="예: 5"
+                  class="score-input"
+                  autocomplete="off"
+                />
+                <span class="input-unit">점</span>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="field-label-row">
+                <label class="field-label" for="passScore">합격 기준 점수</label>
+                <span class="field-hint">0 이상 입력</span>
+              </div>
+              <div class="input-wrap">
+                <input
+                  id="passScore"
+                  name="passScore"
+                  type="number"
+                  inputmode="decimal"
+                  step="any"
+                  min="0"
+                  placeholder="예: 70"
+                  class="score-input"
+                  autocomplete="off"
+                />
+                <span class="input-unit">점</span>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" id="calcButton" class="btn-primary">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="9 11 12 14 22 4" />
+                  <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                </svg>
+                <span>계산하기</span>
+              </button>
+              <button type="button" id="resetButton" class="btn-secondary">초기화</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Right: Result & Visual Scale Stage -->
+        <div class="panel">
+          <div class="panel-header">
+            <h3 class="panel-title">계산 결과 및 판정</h3>
+            <p class="panel-desc">총점 = 기본점수 + 가산점 기준으로 즉시 판정합니다.</p>
+          </div>
+
+          <div class="result-stage">
+            <div id="resultHero" class="result-hero" data-state="idle" aria-live="polite">
+              <div id="resultContent">
+                <p class="idle-message">
+                  왼쪽 입력칸에 점수를 입력한 뒤 <strong>계산하기</strong> 버튼을 누르면 총점과 판정 결과가 표시됩니다.
+                </p>
+              </div>
+            </div>
+
+            <div class="breakdown-row" aria-label="점수 구성 요약">
+              <div class="breakdown-item">
+                <span class="breakdown-label">기본점수</span>
+                <span id="summaryBase" class="breakdown-val mono">-</span>
+              </div>
+              <div class="breakdown-item">
+                <span class="breakdown-label">가산점</span>
+                <span id="summaryBonus" class="breakdown-val mono">-</span>
+              </div>
+              <div class="breakdown-item">
+                <span class="breakdown-label">합격 기준 점수</span>
+                <span id="summaryPass" class="breakdown-val mono">-</span>
+              </div>
+            </div>
+
+            <div class="scale-section">
+              <div class="scale-header">
+                <span>구간별 판정 위치</span>
+                <span id="scaleLegend" class="mono">기준점수 입력 후 표시</span>
+              </div>
+              <svg
+                id="scaleSvg"
+                class="scale-svg"
+                viewBox="0 0 600 82"
+                role="img"
+                aria-label="합격 기준 점수 구간 막대"
+              >
+                <!-- Neutral baseline before calculation -->
+                <rect x="0" y="28" width="600" height="14" rx="7" fill="#e2e8f0"></rect>
+                <text x="300" y="64" text-anchor="middle" fill="#64748b" font-size="12" font-family="Noto Sans KR, sans-serif">
+                  점수를 입력하고 계산하기를 눌러 구간을 확인하세요
+                </text>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Lower Section: Grading Rules & Saved History (localStorage) -->
+      <section class="lower-grid" aria-label="판정 기준 및 최근 계산 기록">
+        <div class="panel">
+          <div class="panel-header">
+            <h3 class="panel-title">판정 기준 안내</h3>
+            <p class="panel-desc">총점과 합격 기준 점수 구간에 따른 자동 판정 규칙입니다.</p>
+          </div>
+          <ul class="rule-list">
+            <li class="rule-row">
+              <span class="rule-name pass">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="m9 12 2 2 4-4" />
+                </svg>
+                합격
+              </span>
+              <span class="rule-formula mono">총점 ≥ 합격 기준 점수</span>
+            </li>
+            <li class="rule-row">
+              <span class="rule-name retake">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="8" x2="12" y2="12" />
+                  <line x1="12" y1="16" x2="12.01" y2="16" />
+                </svg>
+                보충시험
+              </span>
+              <span class="rule-formula mono">기준 점수 - 10 ≤ 총점 &lt; 기준 점수</span>
+            </li>
+            <li class="rule-row">
+              <span class="rule-name fail">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="15" y1="9" x2="9" y2="15" />
+                  <line x1="9" y1="9" x2="15" y2="15" />
+                </svg>
+                불합격
+              </span>
+              <span class="rule-formula mono">총점 &lt; 합격 기준 점수 - 10</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div class="history-header-row">
+              <div>
+                <h3 class="panel-title">최근 계산 기록</h3>
+                <p class="panel-desc">브라우저 저장소(localStorage)에 최근 5건이 저장됩니다.</p>
+              </div>
+              <button type="button" id="clearHistoryBtn" class="btn-text">기록 비우기</button>
+            </div>
+          </div>
+          <ul id="historyList" class="history-list">
+            <li class="history-empty">아직 저장된 계산 기록이 없습니다.</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      (function () {
+        const STORAGE_KEY = 'pass_score_calculator_type_a_history';
+
+        const form = document.getElementById('calcForm');
+        const baseInput = document.getElementById('baseScore');
+        const bonusInput = document.getElementById('bonusScore');
+        const passInput = document.getElementById('passScore');
+        const resetButton = document.getElementById('resetButton');
+        const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+
+        const resultHero = document.getElementById('resultHero');
+        const resultContent = document.getElementById('resultContent');
+        const summaryBase = document.getElementById('summaryBase');
+        const summaryBonus = document.getElementById('summaryBonus');
+        const summaryPass = document.getElementById('summaryPass');
+        const scaleLegend = document.getElementById('scaleLegend');
+        const scaleSvg = document.getElementById('scaleSvg');
+        const historyList = document.getElementById('historyList');
+
+        function formatScore(num) {
+          const rounded = Math.round(num * 10000) / 10000;
+          return Number.isInteger(rounded) ? String(rounded) : String(rounded);
+        }
+
+        function parseNonNegativeInput(inputEl) {
+          if (inputEl.validity && inputEl.validity.badInput) {
+            return { valid: false, value: NaN };
+          }
+          const raw = inputEl.value.trim();
+          if (raw === '') {
+            return { valid: false, value: NaN };
+          }
+          const num = Number(raw);
+          if (!Number.isFinite(num) || num < 0) {
+            return { valid: false, value: NaN };
+          }
+          return { valid: true, value: num };
+        }
+
+        function getStateIcon(state) {
+          if (state === 'pass') {
+            return '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>';
+          }
+          if (state === 'retake') {
+            return '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
+          }
+          return '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+        }
+
+        function renderError() {
+          resultHero.setAttribute('data-state', 'error');
+          resultContent.innerHTML =
+            '<div class="error-message">' +
+            getStateIcon('fail') +
+            '<span>값을 확인해주세요</span>' +
+            '</div>' +
+            '<p class="error-sub">빈칸이 있거나 음수가 입력되었습니다. 모든 입력칸에 0 이상의 숫자를 입력해 주세요.</p>';
+
+          summaryBase.textContent = '-';
+          summaryBonus.textContent = '-';
+          summaryPass.textContent = '-';
+          scaleLegend.textContent = '유효한 점수 필요';
+          renderNeutralScale();
+        }
+
+        function renderNeutralScale() {
+          scaleSvg.innerHTML =
+            '<rect x="0" y="28" width="600" height="14" rx="7" fill="#e2e8f0"></rect>' +
+            '<text x="300" y="64" text-anchor="middle" fill="#64748b" font-size="12" font-family="Noto Sans KR, sans-serif">' +
+            '점수를 입력하고 계산하기를 눌러 구간을 확인하세요' +
+            '</text>';
+        }
+
+        function renderScale(total, passScore) {
+          const retakeThreshold = Math.max(0, passScore - 10);
+          const maxScale = Math.max(100, passScore + 25, total + 15, 10);
+
+          const toX = function (val) {
+            const clamped = Math.max(0, Math.min(maxScale, val));
+            return (clamped / maxScale) * 600;
+          };
+
+          const retakeX = toX(retakeThreshold);
+          const passX = toX(passScore);
+          const totalX = toX(total);
+
+          let markerColor = '#dc2626';
+          if (total >= passScore) {
+            markerColor = '#047857';
+          } else if (total >= passScore - 10) {
+            markerColor = '#b45309';
+          }
+
+          scaleLegend.textContent =
+            '보충시험 기준 ' + formatScore(passScore - 10) + '점 / 합격 기준 ' + formatScore(passScore) + '점';
+
+          const labelX = Math.max(36, Math.min(564, totalX));
+
+          scaleSvg.innerHTML =
+            '<defs>' +
+            '<clipPath id="barClip"><rect x="0" y="28" width="600" height="14" rx="7"></rect></clipPath>' +
+            '</defs>' +
+            '<g clip-path="url(#barClip)">' +
+            '<rect x="0" y="28" width="' + retakeX.toFixed(1) + '" height="14" fill="#fecaca"></rect>' +
+            '<rect x="' + retakeX.toFixed(1) + '" y="28" width="' + Math.max(0, passX - retakeX).toFixed(1) + '" height="14" fill="#fde68a"></rect>' +
+            '<rect x="' + passX.toFixed(1) + '" y="28" width="' + Math.max(0, 600 - passX).toFixed(1) + '" height="14" fill="#a7f3d0"></rect>' +
+            '</g>' +
+            '<line x1="' + retakeX.toFixed(1) + '" y1="22" x2="' + retakeX.toFixed(1) + '" y2="48" stroke="#b45309" stroke-width="1.5" stroke-dasharray="3 2"></line>' +
+            '<line x1="' + passX.toFixed(1) + '" y1="22" x2="' + passX.toFixed(1) + '" y2="48" stroke="#047857" stroke-width="2"></line>' +
+            '<circle cx="' + totalX.toFixed(1) + '" cy="35" r="7" fill="' + markerColor + '" stroke="#ffffff" stroke-width="2.5"></circle>' +
+            '<text x="' + labelX.toFixed(1) + '" y="15" text-anchor="middle" fill="' + markerColor + '" font-size="12" font-weight="700" font-family="IBM Plex Mono, Noto Sans KR, monospace">총점 ' + formatScore(total) + '점</text>' +
+            '<text x="' + Math.max(38, Math.min(562, retakeX)).toFixed(1) + '" y="66" text-anchor="middle" fill="#b45309" font-size="11" font-family="IBM Plex Mono, Noto Sans KR, monospace">' + formatScore(passScore - 10) + '</text>' +
+            '<text x="' + Math.max(38, Math.min(562, passX)).toFixed(1) + '" y="66" text-anchor="middle" fill="#047857" font-size="11" font-weight="600" font-family="IBM Plex Mono, Noto Sans KR, monospace">' + formatScore(passScore) + ' (합격)</text>';
+        }
+
+        function evaluateScore(base, bonus, pass) {
+          const total = Math.round((base + bonus) * 10000) / 10000;
+          const retakeCutoff = Math.round((pass - 10) * 10000) / 10000;
+
+          let state = 'fail';
+          let label = '불합격';
+
+          if (total >= pass) {
+            state = 'pass';
+            label = '합격';
+          } else if (total >= retakeCutoff) {
+            state = 'retake';
+            label = '보충시험';
+          }
+
+          const shortfall = total < pass ? Math.round((pass - total) * 10000) / 10000 : 0;
+          return { total: total, state: state, label: label, shortfall: shortfall };
+        }
+
+        function renderResult(base, bonus, pass, evaluation) {
+          resultHero.setAttribute('data-state', evaluation.state);
+
+          let shortfallHtml = '';
+          if (evaluation.state !== 'pass') {
+            shortfallHtml =
+              '<div class="shortfall-line">' +
+              '<span class="shortfall-text">합격까지 ' +
+              formatScore(evaluation.shortfall) +
+              '점 부족</span>' +
+              '<span class="mono" style="font-size:0.84rem;color:var(--text-secondary);">' +
+              formatScore(pass) +
+              ' - ' +
+              formatScore(evaluation.total) +
+              ' = ' +
+              formatScore(evaluation.shortfall) +
+              '</span>' +
+              '</div>';
+          }
+
+          resultContent.innerHTML =
+            '<div class="result-metrics">' +
+            '<div>' +
+            '<div class="metric-block-label">총점</div>' +
+            '<div class="total-score-value mono">' +
+            formatScore(evaluation.total) +
+            '<span class="total-score-unit">점</span></div>' +
+            '</div>' +
+            '<div class="verdict-wrap">' +
+            '<div class="metric-block-label">판정</div>' +
+            '<div class="verdict-display">' +
+            getStateIcon(evaluation.state) +
+            '<span>' +
+            evaluation.label +
+            '</span>' +
+            '</div>' +
+            '</div>' +
+            '</div>' +
+            shortfallHtml;
+
+          summaryBase.textContent = formatScore(base) + '점';
+          summaryBonus.textContent = '+ ' + formatScore(bonus) + '점';
+          summaryPass.textContent = formatScore(pass) + '점';
+
+          renderScale(evaluation.total, pass);
+        }
+
+        function loadHistory() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return [];
+            const parsed = JSON.parse(raw);
+            return Array.isArray(parsed) ? parsed : [];
+          } catch (e) {
+            return [];
+          }
+        }
+
+        function saveHistory(entry) {
+          try {
+            const list = loadHistory();
+            list.unshift(entry);
+            const trimmed = list.slice(0, 5);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));
+          } catch (e) {
+            // Ignore storage errors if blocked
+          }
+        }
+
+        function renderHistory() {
+          const list = loadHistory();
+          if (list.length === 0) {
+            historyList.innerHTML = '<li class="history-empty">아직 저장된 계산 기록이 없습니다.</li>';
+            return;
+          }
+
+          historyList.innerHTML = '';
+          list.forEach(function (item) {
+            const li = document.createElement('li');
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'history-item-btn';
+
+            const leftSpan = document.createElement('span');
+            leftSpan.className = 'history-scores mono';
+            leftSpan.textContent =
+              '기본 ' +
+              formatScore(item.base) +
+              ' + 가산 ' +
+              formatScore(item.bonus) +
+              ' / 기준 ' +
+              formatScore(item.pass);
+
+            const rightSpan = document.createElement('span');
+            rightSpan.className = 'history-result mono ' + item.state;
+            rightSpan.textContent =
+              formatScore(item.total) +
+              '점 · ' +
+              item.label +
+              (item.state !== 'pass' ? ' (-' + formatScore(item.shortfall) + ')' : '');
+
+            btn.appendChild(leftSpan);
+            btn.appendChild(rightSpan);
+            btn.addEventListener('click', function () {
+              baseInput.value = formatScore(item.base);
+              bonusInput.value = formatScore(item.bonus);
+              passInput.value = formatScore(item.pass);
+              clearInvalidMarkers();
+              const evaluation = evaluateScore(item.base, item.bonus, item.pass);
+              renderResult(item.base, item.bonus, item.pass, evaluation);
+            });
+
+            li.appendChild(btn);
+            historyList.appendChild(li);
+          });
+        }
+
+        function clearInvalidMarkers() {
+          baseInput.classList.remove('is-invalid');
+          bonusInput.classList.remove('is-invalid');
+          passInput.classList.remove('is-invalid');
+        }
+
+        [baseInput, bonusInput, passInput].forEach(function (inputEl) {
+          inputEl.addEventListener('input', function () {
+            inputEl.classList.remove('is-invalid');
+          });
+        });
+
+        form.addEventListener('submit', function (event) {
+          event.preventDefault();
+          clearInvalidMarkers();
+
+          const baseParsed = parseNonNegativeInput(baseInput);
+          const bonusParsed = parseNonNegativeInput(bonusInput);
+          const passParsed = parseNonNegativeInput(passInput);
+
+          if (!baseParsed.valid) baseInput.classList.add('is-invalid');
+          if (!bonusParsed.valid) bonusInput.classList.add('is-invalid');
+          if (!passParsed.valid) passInput.classList.add('is-invalid');
+
+          if (!baseParsed.valid || !bonusParsed.valid || !passParsed.valid) {
+            renderError();
+            return;
+          }
+
+          const evaluation = evaluateScore(baseParsed.value, bonusParsed.value, passParsed.value);
+          renderResult(baseParsed.value, bonusParsed.value, passParsed.value, evaluation);
+
+          saveHistory({
+            base: baseParsed.value,
+            bonus: bonusParsed.value,
+            pass: passParsed.value,
+            total: evaluation.total,
+            state: evaluation.state,
+            label: evaluation.label,
+            shortfall: evaluation.shortfall
+          });
+          renderHistory();
+        });
+
+        resetButton.addEventListener('click', function () {
+          form.reset();
+          clearInvalidMarkers();
+          resultHero.setAttribute('data-state', 'idle');
+          resultContent.innerHTML =
+            '<p class="idle-message">왼쪽 입력칸에 점수를 입력한 뒤 <strong>계산하기</strong> 버튼을 누르면 총점과 판정 결과가 표시됩니다.</p>';
+          summaryBase.textContent = '-';
+          summaryBonus.textContent = '-';
+          summaryPass.textContent = '-';
+          scaleLegend.textContent = '기준점수 입력 후 표시';
+          renderNeutralScale();
+          baseInput.focus();
+        });
+
+        clearHistoryBtn.addEventListener('click', function () {
+          try {
+            localStorage.removeItem(STORAGE_KEY);
+          } catch (e) {
+            // Ignore storage errors
+          }
+          renderHistory();
+        });
+
+        renderHistory();
+      })();
+    </script>
+  </body>
+</html>
